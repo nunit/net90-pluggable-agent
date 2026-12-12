@@ -137,27 +137,34 @@ BuildSettings.Packages.Add(new NuGetPackage(
     tests: PackageTests
     ));
 
-// The Chocolatey package is not built until the Chocolatey console runner is
-// restored (nunit/nunit-console#1958). Uncomment it then.
-// BuildSettings.Packages.Add(new ChocolateyPackage(
-//     "nunit-extension-net90-pluggable-agent",
-//     source: BuildSettings.ChocolateyDirectory + "net90-pluggable-agent.nuspec",
-//     checks: new PackageCheck[]
-//     {
-//         HasDirectory("tools").WithFiles(
-//             "LICENSE.txt", "README.md", "nunit_256.png", "VERIFICATION.txt"),
-//         HasDirectory("tools/agent").WithFiles(
-//             "nunit-agent-net90.dll", "nunit.engine.api.dll", "nunit.common.dll",
-//             "nunit.extensibility.api.dll", "nunit.extensibility.dll", "nunit.agent.core.dll",
-//             "TestCentric.Metadata.dll", "Microsoft.Extensions.DependencyModel.dll"),
-//         HasDirectory("tools/net462").WithFiles(
-//             "nunit-agent-launcher-net90.dll", "nunit.engine.api.dll"),
-//         HasDirectory("tools/net10.0").WithFiles(
-//             "nunit-agent-launcher-net90.dll", "nunit.engine.api.dll")
-//     },
-//     testRunner: new AgentRunner(
-//         BuildSettings.ChocolateyTestDirectory + "nunit-extension-net90-pluggable-agent." + BuildSettings.PackageVersion + "/tools/agent/nunit-agent-net90.dll"),
-//     tests: PackageTests));
+// The Chocolatey package is built, tested and pushed to MyGet in every run except
+// tagged releases. It stays out of releases until the Chocolatey key can publish
+// to the community feed (nunit/nunit-console#1958): Release.yml doesn't pass
+// CHOCO_API_KEY, and CheckRelease would stop a release that included it.
+// IsPublishToChocolateyEnabled is true only for tagged releases on main. Remove
+// this condition, and add CHOCO_API_KEY to Release.yml, to publish it.
+var ChocolateyAgentPackage = new ChocolateyPackage(
+    "nunit-extension-net90-pluggable-agent",
+    source: BuildSettings.ChocolateyDirectory + "net90-pluggable-agent.nuspec",
+    checks: new PackageCheck[]
+    {
+        HasDirectory("tools").WithFiles(
+            "LICENSE.txt", "README.md", "nunit_256.png", "VERIFICATION.txt"),
+        HasDirectory("tools/agent").WithFiles(
+            "nunit-agent-net90.dll", "nunit.engine.api.dll", "nunit.common.dll",
+            "nunit.extensibility.api.dll", "nunit.extensibility.dll", "nunit.agent.core.dll",
+            "TestCentric.Metadata.dll", "Microsoft.Extensions.DependencyModel.dll"),
+        HasDirectory("tools/net462").WithFiles(
+            "nunit-agent-launcher-net90.dll", "nunit.engine.api.dll"),
+        HasDirectory("tools/net10.0").WithFiles(
+            "nunit-agent-launcher-net90.dll", "nunit.engine.api.dll")
+    },
+    testRunner: new AgentRunner(
+        BuildSettings.ChocolateyTestDirectory + "nunit-extension-net90-pluggable-agent." + BuildSettings.PackageVersion + "/tools/agent/nunit-agent-net90.dll"),
+    tests: PackageTests);
+
+if (!BuildSettings.IsPublishToChocolateyEnabled)
+    BuildSettings.Packages.Add(ChocolateyAgentPackage);
 
 //////////////////////////////////////////////////////////////////////
 // EXECUTION
